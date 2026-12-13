@@ -21,13 +21,14 @@ public sealed class SegmentOpenApiClientUtil : ISegmentOpenApiClientUtil
 
     public SegmentOpenApiClientUtil(ISegmentOpenApiHttpClient httpClientUtil, IConfiguration configuration)
     {
-        _client = new AsyncSingleton<SegmentOpenApiClient>(async token =>
+        _client = new AsyncSingleton<SegmentOpenApiClient>((httpClientUtil, configuration), static async (state, token) =>
         {
-            HttpClient httpClient = await httpClientUtil.Get(token).NoSync();
+            var (clientProvider, config) = ((ISegmentOpenApiHttpClient, IConfiguration))state;
+            HttpClient httpClient = await clientProvider.Get(token).NoSync();
 
-            var apiKey = configuration.GetStringStrict("Segment:ApiToken");
-            string authHeaderName = configuration["Segment:AuthHeaderName"] ?? "Authorization";
-            string authHeaderValueTemplate = configuration["Segment:AuthHeaderValueTemplate"] ?? "Bearer {token}";
+            var apiKey = config.GetStringStrict("Segment:ApiToken");
+            string authHeaderName = config["Segment:AuthHeaderName"] ?? "Authorization";
+            string authHeaderValueTemplate = config["Segment:AuthHeaderValueTemplate"] ?? "Bearer {token}";
             string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             var requestAdapter = new HttpClientRequestAdapter(new GenericAuthenticationProvider(headerName: authHeaderName, headerValue: authHeaderValue),
