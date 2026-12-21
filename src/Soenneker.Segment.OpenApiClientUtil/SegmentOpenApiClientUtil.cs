@@ -28,8 +28,8 @@ public sealed class SegmentOpenApiClientUtil : ISegmentOpenApiClientUtil
 
             var apiKey = config.GetStringStrict("Segment:ApiToken");
             string authHeaderName = config["Segment:AuthHeaderName"] ?? "Authorization";
-            string authHeaderValueTemplate = config["Segment:AuthHeaderValueTemplate"] ?? "Bearer {token}";
-            string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
+            string? template = config["Segment:AuthHeaderValueTemplate"];
+            string authHeaderValue = template is null ? "Bearer " + apiKey : template.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             var requestAdapter = new HttpClientRequestAdapter(new GenericAuthenticationProvider(headerName: authHeaderName, headerValue: authHeaderValue),
                 httpClient: httpClient);
